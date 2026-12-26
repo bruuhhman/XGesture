@@ -8,6 +8,8 @@ data class SettingsBackupPreview(
     val domains: Set<SettingsDomain>,
     /** 备份里每个模块的内容概况，用于「选择要恢复的模块」。 */
     val moduleSummaries: Map<SettingsModule, SettingsBackupModuleSummary> = emptyMap(),
+    /** Whether the backup was exported with a restricted subset of modules. */
+    val isPartialBackup: Boolean = false,
     val hasOtpRecords: Boolean,
     val hasNotificationHistory: Boolean,
     val hasNotificationFilterRules: Boolean = false,

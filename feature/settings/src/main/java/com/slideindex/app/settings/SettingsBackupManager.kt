@@ -140,6 +140,11 @@ class SettingsBackupManager @Inject constructor(
                             }
 
                             val targetFile = File(context.filesDir, normalizedName)
+                            val filesRootCanonical = context.filesDir.canonicalPath + File.separator
+                            if (!targetFile.canonicalPath.startsWith(filesRootCanonical)) {
+                                zis.closeEntry()
+                                continue
+                            }
                             targetFile.parentFile?.mkdirs()
                             targetFile.outputStream().use { out ->
                                 zis.copyTo(out)
@@ -256,6 +261,7 @@ class SettingsBackupManager @Inject constructor(
                 totalPreferencesCount = finalDocument.preferences.size,
                 domains = domains,
                 moduleSummaries = moduleSummariesOf(finalDocument, importedDirs, hasCloudLlmConfig),
+                isPartialBackup = finalDocument.includedModules.isNotEmpty(),
                 hasOtpRecords = !finalDocument.otpRecordsJson.isNullOrBlank(),
                 hasNotificationHistory = !finalDocument.notificationHistoryJson.isNullOrBlank(),
                 hasNotificationFilterRules = !finalDocument.notificationFilterRulesJson.isNullOrBlank(),

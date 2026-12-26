@@ -62,7 +62,7 @@ fun SettingsBackupScreen(
     onImport: (android.net.Uri) -> Unit,
     importPreviewState: SettingsBackupPreviewState?,
     onDismissPreview: () -> Unit,
-    onConfirmImport: (android.net.Uri, Set<SettingsModule>) -> Unit,
+    onConfirmImport: (android.net.Uri, Set<SettingsModule>?) -> Unit,
     missingPermissionCount: Int,
     onOpenMissingPermissions: () -> Unit,
     onOpenCloudBackup: () -> Unit,
@@ -142,7 +142,12 @@ fun SettingsBackupScreen(
                 Button(
                     onClick = {
                         importLauncher.launch(
-                            arrayOf("application/zip", "application/x-zip-compressed", "multipart/x-zip"),
+                            arrayOf(
+                                "application/zip",
+                                "application/x-zip-compressed",
+                                "multipart/x-zip",
+                                "application/octet-stream",
+                            ),
                         )
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -232,7 +237,14 @@ fun SettingsBackupScreen(
             title = stringResource(R.string.settings_backup_preview_title),
             confirmText = stringResource(R.string.settings_backup_restore_selected, selectedCount),
             confirmEnabled = selectedCount > 0,
-            onConfirm = { onConfirmImport(previewSource.uri, selectedModules) },
+            onConfirm = {
+                val restoreModules = if (!preview.isPartialBackup && selectedCount == presentCount) {
+                    null
+                } else {
+                    selectedModules
+                }
+                onConfirmImport(previewSource.uri, restoreModules)
+            },
             dismissText = stringResource(android.R.string.cancel),
             onDismissFinished = { lastPreviewState = null },
         ) {
