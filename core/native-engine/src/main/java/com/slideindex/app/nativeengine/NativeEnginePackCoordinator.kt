@@ -181,23 +181,33 @@ internal object NativeEnginePackExtractor {
             zipFile = zipFile,
             libTarget = repository.nativeLibDir(packId),
             assetsTarget = repository.assetsRoot(packId),
+            abi = NativeEngineAbi.current(),
         )
     }
 
     /** 纯文件实现（便于单测）：按 ABI 分流解压，最后把 native 库置为只读。 */
-    internal fun extractZip(zipFile: File, libTarget: File, assetsTarget: File) {
+    internal fun extractZip(
+        zipFile: File,
+        libTarget: File,
+        assetsTarget: File,
+        abi: String = NativeEngineAbi.current(),
+    ) {
         libTarget.mkdirs()
         assetsTarget.mkdirs()
+        val otherAbis = KNOWN_ABIS.filter { it != abi }
 
         ZipFile(zipFile).use { zip ->
             zip.entries().asSequence().forEach { entry ->
                 if (entry.isDirectory) return@forEach
                 val normalized = entry.name.replace('\\', '/').trimStart('/')
+                if (otherAbis.any { other -> normalized.startsWith("lib/$other/") || normalized.startsWith("$other/") }) {
+                    return@forEach
+                }
                 val target = when {
-                    normalized.startsWith("lib/$ABI/") ->
-                        File(libTarget, normalized.removePrefix("lib/$ABI/"))
-                    normalized.startsWith("$ABI/") ->
-                        File(libTarget, normalized.removePrefix("$ABI/"))
+                    normalized.startsWith("lib/$abi/") ->
+                        File(libTarget, normalized.removePrefix("lib/$abi/"))
+                    normalized.startsWith("$abi/") ->
+                        File(libTarget, normalized.removePrefix("$abi/"))
                     normalized.startsWith("assets/") ->
                         File(assetsTarget, normalized.removePrefix("assets/"))
                     normalized.endsWith(".so") ->
@@ -221,5 +231,5 @@ internal object NativeEnginePackExtractor {
         }
     }
 
-    private const val ABI = "arm64-v8a"
+    private val KNOWN_ABIS = setOf("arm64-v8a", "armeabi-v7a", "armeabi", "x86", "x86_64")
 }
